@@ -1,7 +1,7 @@
 {
   "factory_version": "1.0.0",
   "harbor_version": "0.25.0",
-  "generated_at_utc": "2026-12-06T18:36:02Z",
+  "generated_at_utc": "2026-12-06T18:39:00Z",
   "repo_profile": {
     "repo_slug": "pallets/click",
     "repo_url": "https://github.com/pallets/click",
@@ -11,7 +11,7 @@
     "baseline_passed": 2433,
     "baseline_skipped": 25,
     "baseline_failed": 0,
-    "baseline_duration_sec": 3.57,
+    "baseline_duration_sec": 2.8,
     "modules": [
       {
         "path": "src/click/__init__.py",
@@ -2544,7 +2544,7 @@
       "docker_available": false,
       "validation_engine": "isolated-worktree-harbor-mirror",
       "overall_passed": true,
-      "duration_sec": 9.07,
+      "duration_sec": 9.3,
       "notes": [
         "harbor lint executed via Harbor 0.25.0 CLI; NOP/Oracle/Mutation verified in isolated git worktree mirroring exact Harbor reward logic (Docker daemon unavailable in local host)."
       ]
@@ -2622,7 +2622,7 @@
       "docker_available": false,
       "validation_engine": "isolated-worktree-harbor-mirror",
       "overall_passed": true,
-      "duration_sec": 8.14,
+      "duration_sec": 8.08,
       "notes": [
         "harbor lint executed via Harbor 0.25.0 CLI; NOP/Oracle/Mutation verified in isolated git worktree mirroring exact Harbor reward logic (Docker daemon unavailable in local host)."
       ]
@@ -2700,7 +2700,7 @@
       "docker_available": false,
       "validation_engine": "isolated-worktree-harbor-mirror",
       "overall_passed": true,
-      "duration_sec": 6.68,
+      "duration_sec": 6.67,
       "notes": [
         "harbor lint executed via Harbor 0.25.0 CLI; NOP/Oracle/Mutation verified in isolated git worktree mirroring exact Harbor reward logic (Docker daemon unavailable in local host)."
       ]
@@ -2778,7 +2778,7 @@
       "docker_available": false,
       "validation_engine": "isolated-worktree-harbor-mirror",
       "overall_passed": true,
-      "duration_sec": 6.48,
+      "duration_sec": 6.37,
       "notes": [
         "harbor lint executed via Harbor 0.25.0 CLI; NOP/Oracle/Mutation verified in isolated git worktree mirroring exact Harbor reward logic (Docker daemon unavailable in local host)."
       ]
@@ -2800,12 +2800,12 @@
       "nop_reward": 0.0,
       "nop_feature_passed": 0,
       "nop_feature_failed": 5,
-      "nop_regression_passed": 213,
+      "nop_regression_passed": 251,
       "nop_regression_failed": 0,
       "oracle_reward": 1.0,
       "oracle_feature_passed": 5,
       "oracle_feature_failed": 0,
-      "oracle_regression_passed": 213,
+      "oracle_regression_passed": 251,
       "oracle_regression_failed": 0,
       "mutations": [
         {
@@ -2823,29 +2823,29 @@
           "error_summary": "Caught by suite (2 feature / 0 reg failed)"
         },
         {
-          "mutant_id": "M3_invert_info_dict_flag",
-          "description": "Hardcode has_before_invoke to False in to_info_dict",
+          "mutant_id": "M3_invert_lifecycle_hook_flag",
+          "description": "Hardcode before_invoke flag to False in get_lifecycle_hooks",
           "killed": true,
           "reward_on_mutant": 0.8,
           "error_summary": "Caught by suite (1 feature / 0 reg failed)"
         },
         {
           "mutant_id": "AST_01_compare_flip",
-          "description": "[Auto-AST] Flip comparison (is not -> is) at src/click/core.py:1419",
+          "description": "[Auto-AST] Flip comparison (is not -> is) at src/click/core.py:1423",
           "killed": true,
           "reward_on_mutant": 0.0,
           "error_summary": "Caught by suite (3 feature / 118 reg failed)"
         },
         {
           "mutant_id": "AST_02_branch_bypass",
-          "description": "[Auto-AST] Bypass conditional branch (if -> False) at src/click/core.py:1419",
+          "description": "[Auto-AST] Bypass conditional branch (if -> False) at src/click/core.py:1423",
           "killed": true,
           "reward_on_mutant": 0.6,
           "error_summary": "Caught by suite (2 feature / 0 reg failed)"
         },
         {
           "mutant_id": "AST_03_compare_flip",
-          "description": "[Auto-AST] Flip comparison (is not -> is) at src/click/core.py:1426",
+          "description": "[Auto-AST] Flip comparison (is not -> is) at src/click/core.py:1430",
           "killed": true,
           "reward_on_mutant": 0.0,
           "error_summary": "Caught by suite (2 feature / 83 reg failed)"
@@ -2856,7 +2856,7 @@
       "docker_available": false,
       "validation_engine": "isolated-worktree-harbor-mirror",
       "overall_passed": true,
-      "duration_sec": 7.39,
+      "duration_sec": 7.4,
       "notes": [
         "harbor lint executed via Harbor 0.25.0 CLI; NOP/Oracle/Mutation verified in isolated git worktree mirroring exact Harbor reward logic (Docker daemon unavailable in local host)."
       ]

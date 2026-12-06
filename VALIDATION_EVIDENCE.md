@@ -1,10 +1,10 @@
 # ClickForge Validation Evidence & Mutation Ledger
 
-- **Generated (UTC):** `2026-12-06T18:36:02Z`
+- **Generated (UTC):** `2026-12-06T18:39:00Z`
 - **Target Repository:** `pallets/click` (`8.5.1`)
 - **Pinned Base Commit (40-char SHA):** `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`
 - **Harbor Framework Version:** `harbor==0.25.0` (`schema_version = 1.4`)
-- **Baseline Regression Suite:** `2433` passed, `0` failed (`3.57s`)
+- **Baseline Regression Suite:** `2433` passed, `0` failed (`2.8s`)
 - **Valid Task Yield:** `5/5` (**100.0%**)
 - **Mean Mutation Kill Rate:** **100.0%**
 - **Estimated Cost per Verified Task:** `$0.0020`
@@ -17,7 +17,7 @@
 | `click-command-aliases` | Command Routing | PASS | `0.0` | `1.0` | 6/6 | 119 pass / 0 fail | **100.0%** | **PASS** |
 | `click-scoped-envvar-controls` | Environment Configuration | PASS | `0.0` | `1.0` | 5/5 | 76 pass / 0 fail | **100.0%** | **PASS** |
 | `click-structured-table-formatter` | Output Formatting | PASS | `0.0` | `1.0` | 5/5 | 37 pass / 0 fail | **100.0%** | **PASS** |
-| `click-command-lifecycle-hooks` | Execution Lifecycle | PASS | `0.0` | `1.0` | 5/5 | 213 pass / 0 fail | **100.0%** | **PASS** |
+| `click-command-lifecycle-hooks` | Execution Lifecycle | PASS | `0.0` | `1.0` | 5/5 | 251 pass / 0 fail | **100.0%** | **PASS** |
 
 ## 2. Anti-Reward-Hacking: Mutation Testing Breakdown
 
@@ -51,10 +51,10 @@ Each task's reference patch is deliberately mutated (condition flips, validation
 | `click-structured-table-formatter` | `AST_03_branch_bypass` | [Auto-AST] Bypass conditional branch (if -> False) at src/click/formatting.py:311 | `0.80` | **KILLED** |
 | `click-command-lifecycle-hooks` | `M1_drop_return_transform` | Ignore non-None return value from after_invoke | `0.80` | **KILLED** |
 | `click-command-lifecycle-hooks` | `M2_skip_before_invoke` | Skip calling before_invoke hook | `0.60` | **KILLED** |
-| `click-command-lifecycle-hooks` | `M3_invert_info_dict_flag` | Hardcode has_before_invoke to False in to_info_dict | `0.80` | **KILLED** |
-| `click-command-lifecycle-hooks` | `AST_01_compare_flip` | [Auto-AST] Flip comparison (is not -> is) at src/click/core.py:1419 | `0.00` | **KILLED** |
-| `click-command-lifecycle-hooks` | `AST_02_branch_bypass` | [Auto-AST] Bypass conditional branch (if -> False) at src/click/core.py:1419 | `0.60` | **KILLED** |
-| `click-command-lifecycle-hooks` | `AST_03_compare_flip` | [Auto-AST] Flip comparison (is not -> is) at src/click/core.py:1426 | `0.00` | **KILLED** |
+| `click-command-lifecycle-hooks` | `M3_invert_lifecycle_hook_flag` | Hardcode before_invoke flag to False in get_lifecycle_hooks | `0.80` | **KILLED** |
+| `click-command-lifecycle-hooks` | `AST_01_compare_flip` | [Auto-AST] Flip comparison (is not -> is) at src/click/core.py:1423 | `0.00` | **KILLED** |
+| `click-command-lifecycle-hooks` | `AST_02_branch_bypass` | [Auto-AST] Bypass conditional branch (if -> False) at src/click/core.py:1423 | `0.60` | **KILLED** |
+| `click-command-lifecycle-hooks` | `AST_03_compare_flip` | [Auto-AST] Flip comparison (is not -> is) at src/click/core.py:1430 | `0.00` | **KILLED** |
 
 ## 3. Upstream Novelty & Failure-Mode Audit Log
 

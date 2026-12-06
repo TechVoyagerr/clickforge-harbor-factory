@@ -19,16 +19,20 @@ diff --git a/src/click/core.py b/src/click/core.py
  
      def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
          return {
-@@ -1086,6 +1090,8 @@
+@@ -1086,6 +1090,12 @@
              "short_help": self.short_help,
              "hidden": self.hidden,
              "deprecated": self.deprecated,
-+            "has_before_invoke": self.before_invoke is not None,
-+            "has_after_invoke": self.after_invoke is not None,
++        }
++
++    def get_lifecycle_hooks(self) -> dict[str, bool]:
++        return {
++            "before_invoke": self.before_invoke is not None,
++            "after_invoke": self.after_invoke is not None,
          }
  
      def __repr__(self) -> str:
-@@ -1410,8 +1416,19 @@
+@@ -1410,8 +1420,19 @@
              )
              echo(style(message, fg="red"), err=True)
  

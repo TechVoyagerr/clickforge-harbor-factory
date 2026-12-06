@@ -15,7 +15,7 @@ Add structured pre- and post-execution lifecycle hooks (`before_invoke` and `aft
    - If `self.after_invoke` returns a non-`None` value, replace `result` with that transformed value; if it returns `None`, preserve the original callback return value.
 
 3. **Introspection:**
-   - Include `"has_before_invoke": bool` and `"has_after_invoke": bool` keys in `Command.to_info_dict(ctx)`.
+   - Add `Command.get_lifecycle_hooks(self) -> dict[str, bool]` returning `{"before_invoke": self.before_invoke is not None, "after_invoke": self.after_invoke is not None}` without altering the existing `to_info_dict()` schema.
 
 ## Edge Cases
 - When `--help` is passed or argument parsing fails, neither `before_invoke` nor `after_invoke` must execute.

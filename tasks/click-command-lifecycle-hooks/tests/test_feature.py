@@ -64,12 +64,10 @@ def test_hooks_not_called_on_help():
     assert hit == []
 
 
-def test_to_info_dict_exposes_hook_flags():
+def test_get_lifecycle_hooks_exposes_flags():
     @click.command(before_invoke=lambda ctx: None)
     def sample():
         pass
 
-    ctx = click.Context(sample)
-    info = sample.to_info_dict(ctx)
-    assert info["has_before_invoke"] is True
-    assert info["has_after_invoke"] is False
+    hooks = sample.get_lifecycle_hooks()
+    assert hooks == {"before_invoke": True, "after_invoke": False}

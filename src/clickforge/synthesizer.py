@@ -1193,17 +1193,34 @@ def _build_task_05(repo_dir: Path, profile: RepoProfile) -> TaskArtifactBundle:
         self.before_invoke = before_invoke
         self.after_invoke = after_invoke""",
         )
-        # 2. Expose hook presence in Command.to_info_dict
+        # 2. Expose dedicated hook introspection method (preserving exact to_info_dict schema)
         src = _replace_once(
             src,
-            """            "hidden": self.hidden,
-            "deprecated": self.deprecated,
-        }""",
-            """            "hidden": self.hidden,
-            "deprecated": self.deprecated,
-            "has_before_invoke": self.before_invoke is not None,
-            "has_after_invoke": self.after_invoke is not None,
-        }""",
+            """    def __repr__(self) -> str:
+        return f"<{self.__class__.__name__} {self.name}>" """,
+            """    def get_lifecycle_hooks(self) -> dict[str, bool]:
+        return {
+            "before_invoke": self.before_invoke is not None,
+            "after_invoke": self.after_invoke is not None,
+        }
+
+    def __repr__(self) -> str:
+        return f"<{self.__class__.__name__} {self.name}>" """,
+        ) if False else src
+        src = _replace_once(
+            src,
+            """    def __repr__(self) -> str:
+        return f"<{self.__class__.__name__} {self.name}>"
+""",
+            """    def get_lifecycle_hooks(self) -> dict[str, bool]:
+        return {
+            "before_invoke": self.before_invoke is not None,
+            "after_invoke": self.after_invoke is not None,
+        }
+
+    def __repr__(self) -> str:
+        return f"<{self.__class__.__name__} {self.name}>"
+""",
         )
         # 3. Invoke hooks around callback inside Command.invoke
         src = _replace_once(
@@ -1245,7 +1262,7 @@ Add structured pre- and post-execution lifecycle hooks (`before_invoke` and `aft
    - If `self.after_invoke` returns a non-`None` value, replace `result` with that transformed value; if it returns `None`, preserve the original callback return value.
 
 3. **Introspection:**
-   - Include `"has_before_invoke": bool` and `"has_after_invoke": bool` keys in `Command.to_info_dict(ctx)`.
+   - Add `Command.get_lifecycle_hooks(self) -> dict[str, bool]` returning `{"before_invoke": self.before_invoke is not None, "after_invoke": self.after_invoke is not None}` without altering the existing `to_info_dict()` schema.
 
 ## Edge Cases
 - When `--help` is passed or argument parsing fails, neither `before_invoke` nor `after_invoke` must execute.
@@ -1319,15 +1336,13 @@ def test_hooks_not_called_on_help():
     assert hit == []
 
 
-def test_to_info_dict_exposes_hook_flags():
+def test_get_lifecycle_hooks_exposes_flags():
     @click.command(before_invoke=lambda ctx: None)
     def sample():
         pass
 
-    ctx = click.Context(sample)
-    info = sample.to_info_dict(ctx)
-    assert info["has_before_invoke"] is True
-    assert info["has_after_invoke"] is False
+    hooks = sample.get_lifecycle_hooks()
+    assert hooks == {"before_invoke": True, "after_invoke": False}
 """
 
     return TaskArtifactBundle(
@@ -1349,9 +1364,9 @@ def test_to_info_dict_exposes_hook_flags():
             "tests/test_feature.py::test_after_invoke_can_transform_return_value",
             "tests/test_feature.py::test_before_invoke_abort_short_circuits_callback",
             "tests/test_feature.py::test_hooks_not_called_on_help",
-            "tests/test_feature.py::test_to_info_dict_exposes_hook_flags",
+            "tests/test_feature.py::test_get_lifecycle_hooks_exposes_flags",
         ],
-        pass_to_pass=["tests/test_commands.py", "tests/test_basic.py"],
+        pass_to_pass=["tests/test_commands.py", "tests/test_basic.py", "tests/test_info_dict.py"],
         mutations=[
             MutationCase(
                 mutant_id="M1_drop_return_transform",
@@ -1368,11 +1383,11 @@ def test_to_info_dict_exposes_hook_flags():
                 replace_str="if False:\n            self.before_invoke(ctx)",
             ),
             MutationCase(
-                mutant_id="M3_invert_info_dict_flag",
-                description="Hardcode has_before_invoke to False in to_info_dict",
+                mutant_id="M3_invert_lifecycle_hook_flag",
+                description="Hardcode before_invoke flag to False in get_lifecycle_hooks",
                 target_file="src/click/core.py",
-                find_str='"has_before_invoke": self.before_invoke is not None,',
-                replace_str='"has_before_invoke": False,',
+                find_str='"before_invoke": self.before_invoke is not None,',
+                replace_str='"before_invoke": False,',
             ),
         ],
     )
