@@ -143,3 +143,11 @@ def test_packaged_harbor_tasks_conform_to_v025_schema(task_id: str):
     assert (task_dir / "tests" / "Dockerfile").exists()
     assert (task_dir / "solution" / "solve.sh").exists()
     assert (task_dir / "solution" / "reference.patch").exists()
+
+    # Verify embedded Python inside tests/test.sh compiles cleanly (prevents heredoc SyntaxError)
+    import ast as _ast
+
+    test_sh = (task_dir / "tests" / "test.sh").read_text(encoding="utf-8")
+    assert "<<'PYEOF'" in test_sh
+    embedded_py = test_sh.split("<<'PYEOF'\n", 1)[1].rsplit("\nPYEOF", 1)[0]
+    _ast.parse(embedded_py)

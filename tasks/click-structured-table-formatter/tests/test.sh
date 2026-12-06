@@ -29,8 +29,7 @@ if reg_proc.stderr:
     print(reg_proc.stderr, file=sys.stderr)
 
 if reg_proc.returncode != 0:
-    Path("/logs/verifier/reward.txt").write_text("0.0
-")
+    Path("/logs/verifier/reward.txt").write_text("0.0\n")
     print("REWARD: 0.0 (regression failure)")
     sys.exit(0)
 
@@ -54,7 +53,6 @@ for node_id in fail_to_pass:
         passed += 1
 
 reward = 1.0 if (total > 0 and passed == total) else (round(passed / total, 4) if total else 0.0)
-Path("/logs/verifier/reward.txt").write_text(f"{reward}
-")
+Path("/logs/verifier/reward.txt").write_text(f"{reward}\n")
 print(f"REWARD: {reward} ({passed}/{total} feature tests passed)")
 PYEOF

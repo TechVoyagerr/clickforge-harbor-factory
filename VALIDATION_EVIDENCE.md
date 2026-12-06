@@ -1,10 +1,10 @@
 # ClickForge Validation Evidence & Mutation Ledger
 
-- **Generated (UTC):** `2026-12-06T18:39:00Z`
+- **Generated (UTC):** `2026-12-06T18:45:16Z`
 - **Target Repository:** `pallets/click` (`8.5.1`)
 - **Pinned Base Commit (40-char SHA):** `cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`
 - **Harbor Framework Version:** `harbor==0.25.0` (`schema_version = 1.4`)
-- **Baseline Regression Suite:** `2433` passed, `0` failed (`2.8s`)
+- **Baseline Regression Suite:** `2433` passed, `0` failed (`3.19s`)
 - **Valid Task Yield:** `5/5` (**100.0%**)
 - **Mean Mutation Kill Rate:** **100.0%**
 - **Estimated Cost per Verified Task:** `$0.0020`

@@ -4,7 +4,7 @@
 ╰──────────────────────────────────────────────────────────────────────────────╯
 [Stage 1/6] Analyzing pallets/click AST & verifying baseline pytest...
   ✓ Pinned commit cf19179e8e2fd54c601378cec9e0d21bb12b6fb1 (tag 8.5.1) — 2433 
-baseline tests passed in 2.8s, 1493 AST symbols indexed.
+baseline tests passed in 3.19s, 1493 AST symbols indexed.
 [Stage 2/6] Planning 5 orthogonal subsystems & running AST upstream novelty 
 gate...
   ✗ Rejected candidate `click-did-you-mean-suggestions`: Upstream novelty gate 
@@ -12,16 +12,16 @@ rejected: symbol(s) already exist at base_commit (NoSuchCommand)
   ✓ Selected 5 novel orthogonal feature blueprints.
 [Task 1/5] Synthesizing, packaging & verifying 
 click-mutually-exclusive-options...
-  ✓ lint=PASS | NOP=0.0 | Oracle=1.0 | MutationKill=100% (9.3s)
+  ✓ lint=PASS | NOP=0.0 | Oracle=1.0 | MutationKill=100% (9.0s)
 [Task 2/5] Synthesizing, packaging & verifying click-command-aliases...
-  ✓ lint=PASS | NOP=0.0 | Oracle=1.0 | MutationKill=100% (8.08s)
+  ✓ lint=PASS | NOP=0.0 | Oracle=1.0 | MutationKill=100% (8.18s)
 [Task 3/5] Synthesizing, packaging & verifying click-scoped-envvar-controls...
-  ✓ lint=PASS | NOP=0.0 | Oracle=1.0 | MutationKill=100% (6.67s)
+  ✓ lint=PASS | NOP=0.0 | Oracle=1.0 | MutationKill=100% (6.57s)
 [Task 4/5] Synthesizing, packaging & verifying 
 click-structured-table-formatter...
-  ✓ lint=PASS | NOP=0.0 | Oracle=1.0 | MutationKill=100% (6.37s)
+  ✓ lint=PASS | NOP=0.0 | Oracle=1.0 | MutationKill=100% (6.31s)
 [Task 5/5] Synthesizing, packaging & verifying click-command-lifecycle-hooks...
-  ✓ lint=PASS | NOP=0.0 | Oracle=1.0 | MutationKill=100% (7.4s)
+  ✓ lint=PASS | NOP=0.0 | Oracle=1.0 | MutationKill=100% (7.21s)
              ClickForge 3-Gate Harbor v0.25.0 Verification Summary              
 ┏━━━━━━━━━━━━━┳━━━━━━━━━━━━━┳━━━━━━━━━━━━━┳━━━━━┳━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━┓
 ┃             ┃             ┃             ┃     ┃        ┃   Mutation ┃        ┃

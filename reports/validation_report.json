@@ -1,7 +1,7 @@
 {
   "factory_version": "1.0.0",
   "harbor_version": "0.25.0",
-  "generated_at_utc": "2026-12-06T18:39:00Z",
+  "generated_at_utc": "2026-12-06T18:45:16Z",
   "repo_profile": {
     "repo_slug": "pallets/click",
     "repo_url": "https://github.com/pallets/click",
@@ -11,7 +11,7 @@
     "baseline_passed": 2433,
     "baseline_skipped": 25,
     "baseline_failed": 0,
-    "baseline_duration_sec": 2.8,
+    "baseline_duration_sec": 3.19,
     "modules": [
       {
         "path": "src/click/__init__.py",
@@ -2544,7 +2544,7 @@
       "docker_available": false,
       "validation_engine": "isolated-worktree-harbor-mirror",
       "overall_passed": true,
-      "duration_sec": 9.3,
+      "duration_sec": 9.0,
       "notes": [
         "harbor lint executed via Harbor 0.25.0 CLI; NOP/Oracle/Mutation verified in isolated git worktree mirroring exact Harbor reward logic (Docker daemon unavailable in local host)."
       ]
@@ -2622,7 +2622,7 @@
       "docker_available": false,
       "validation_engine": "isolated-worktree-harbor-mirror",
       "overall_passed": true,
-      "duration_sec": 8.08,
+      "duration_sec": 8.18,
       "notes": [
         "harbor lint executed via Harbor 0.25.0 CLI; NOP/Oracle/Mutation verified in isolated git worktree mirroring exact Harbor reward logic (Docker daemon unavailable in local host)."
       ]
@@ -2700,7 +2700,7 @@
       "docker_available": false,
       "validation_engine": "isolated-worktree-harbor-mirror",
       "overall_passed": true,
-      "duration_sec": 6.67,
+      "duration_sec": 6.57,
       "notes": [
         "harbor lint executed via Harbor 0.25.0 CLI; NOP/Oracle/Mutation verified in isolated git worktree mirroring exact Harbor reward logic (Docker daemon unavailable in local host)."
       ]
@@ -2778,7 +2778,7 @@
       "docker_available": false,
       "validation_engine": "isolated-worktree-harbor-mirror",
       "overall_passed": true,
-      "duration_sec": 6.37,
+      "duration_sec": 6.31,
       "notes": [
         "harbor lint executed via Harbor 0.25.0 CLI; NOP/Oracle/Mutation verified in isolated git worktree mirroring exact Harbor reward logic (Docker daemon unavailable in local host)."
       ]
@@ -2856,7 +2856,7 @@
       "docker_available": false,
       "validation_engine": "isolated-worktree-harbor-mirror",
       "overall_passed": true,
-      "duration_sec": 7.4,
+      "duration_sec": 7.21,
       "notes": [
         "harbor lint executed via Harbor 0.25.0 CLI; NOP/Oracle/Mutation verified in isolated git worktree mirroring exact Harbor reward logic (Docker daemon unavailable in local host)."
       ]

@@ -116,7 +116,7 @@ def build_test_sh() -> str:
     - Else if ALL feature tests in fail_to_pass pass -> reward = 1.0
     - Else -> reward = passing_feature_tests / total_feature_tests
     """
-    return """#!/bin/bash
+    return r"""#!/bin/bash
 set -uo pipefail
 
 mkdir -p /logs/verifier
