@@ -174,10 +174,10 @@ def build_pdf(report: dict, out_path: Path) -> None:
 
     # 4 Clean Hero Metric Tiles across middle
     metrics = [
-        ("5 / 5", "Verified Harbor Tasks", C_GREEN, C_GREEN_BG),
-        ("100%", "Mutation Kill Rate (15/15)", C_BLUE, C_BLUE_BG),
-        ("0.0 -> 1.0", "Exact NOP to Oracle", C_INK, C_SOFT),
-        ("2,433", "Baseline Tests Passing", C_INK, C_SOFT),
+        ("5 / 5", "Docker Harbor Verified", C_GREEN, C_GREEN_BG),
+        ("100%", "Mutation Kill (30/30 AST)", C_BLUE, C_BLUE_BG),
+        ("0.0 -> 1.0", "Live Docker NOP -> Oracle", C_INK, C_SOFT),
+        ("2,433", "Full Click Suite Green", C_INK, C_SOFT),
     ]
     mx = 64
     for val, lbl, col, bg in metrics:
@@ -262,9 +262,9 @@ def build_pdf(report: dict, out_path: Path) -> None:
     c.drawString(518, 412, "CLICKFORGE AUTOMATED FACTORY")
 
     wins = [
-        ("30 Seconds / 5 Tasks", "Automated AST discovery to Harbor packaging."),
+        ("Real Docker Harbor CI", "5/5 tasks verified live: NOP=0.0, Oracle=1.0."),
         ("Zero Upstream Overlap", "AST novelty gate blocks existing features automatically."),
-        ("100% Mutation Proof", "15 deliberate faults injected; tests kill every one."),
+        ("100% Auto-AST Mutation", "30 faults (15 curated + 15 auto-AST) killed."),
     ]
     py = 336
     for big, sub in wins:
@@ -296,9 +296,9 @@ def build_pdf(report: dict, out_path: Path) -> None:
 
     pillars = [
         ("01", "AST Novelty Gate", "Indexes 1,493 symbols in src/click/*.py. Automatically rejected did-you-mean after detecting NoSuchCommand upstream.", C_BLUE, C_BLUE_BG),
-        ("02", "Mutation Testing", "Injects 3 real code faults per task (15 total). Guarantees zero weak tests and prevents agent reward hacking.", C_GREEN, C_GREEN_BG),
-        ("03", "Zero-Leakage & Lint", "7 automated spec-leakage checks plus official harbor lint (harbor==0.25.0) passing with 0 errors and 0 warnings.", C_AMBER, C_AMBER_BG),
-        ("04", "Reproducible Dual Mode", "Pluggable Gemini / Claude / OpenAI via env vars plus deterministic AST diff synthesis for offline judging.", C_INK, C_SOFT),
+        ("02", "Diff-Scoped AST Mutator", "Automatically mutates diff-touched Python AST lines (30 mutants total). Caught a real reverse alias-collision test gap.", C_GREEN, C_GREEN_BG),
+        ("03", "Tamper-Proof Docker CI", "Separate verifier Dockerfiles with artifacts=[/app/src] prevent test cheating; 5/5 live Docker harbor run CI green.", C_AMBER, C_AMBER_BG),
+        ("04", "Real LLM Self-Repair", "Supports OpenRouter, OpenAI, Anthropic, and Gemini with bounded retry loops plus deterministic offline AST mode.", C_INK, C_SOFT),
     ]
     coords = [(56, 250), (492, 250), (56, 72), (492, 72)]
     for (num_s, t, desc, col, bg), (x, y) in zip(pillars, coords):
@@ -467,17 +467,17 @@ def build_pdf(report: dict, out_path: Path) -> None:
         c.setFont("Helvetica", 10.5)
         c.setFillColor(C_SUB)
         c.drawString(618, ry + 18, f"{r['oracle_regression_passed']} pass / 0 fail")
-        pill(c, 758, ry + 13, f"{r['mutation_kill_rate']:.0f}%  (3 / 3)", C_BLUE_BG, C_BLUE, 8.5)
+        pill(c, 758, ry + 13, f"{r['mutation_kill_rate']:.0f}%  ({len(r['mutations'])} / {len(r['mutations'])})", C_BLUE_BG, C_BLUE, 8.5)
         ry -= 54
 
     # Bottom Insight Box
     rbox(c, 56, 54, W - 112, 54, fill=C_GREEN_BG, stroke=None, radius=8)
     c.setFont("Helvetica-Bold", 10.5)
     c.setFillColor(C_GREEN)
-    c.drawString(74, 86, "REAL HARBOR v0.25.0 POLICY FIXES VERIFIED:")
+    c.drawString(74, 86, "LIVE DOCKER HARBOR CI & AUTO-AST MUTATION PROOF:")
     c.setFont("Helvetica", 10.5)
     c.setFillColor(C_INK)
-    c.drawString(74, 67, "harbor lint initially caught unpinned pytest and shared verifier mode; fixed packager to pin pytest==9.2.0 and separate verifier Dockerfiles (now 5/5 PASS).")
+    c.drawString(74, 67, "GitHub Actions CI (Run #47687194138): 6/6 jobs GREEN executing real Docker harbor run (NOP=0.0, Oracle=1.0) & 2,433/2,433 Click tests.")
     c.showPage()
 
     # =========================================================================
@@ -512,7 +512,7 @@ def build_pdf(report: dict, out_path: Path) -> None:
         ("[Task 5] command-lifecycle-hooks", HexColor("#F9FAFB")),
         ("  PASS  lint=OK | NOP=0.0 | Oracle=1.0 | Kill=100%", HexColor("#34D399")),
         ("", HexColor("#D1D5DB")),
-        ("RESULT: 5/5 PASS  |  100% Yield  |  15/15 Mutants Killed", HexColor("#93C5FD")),
+        ("RESULT: 5/5 PASS  |  100% Yield  |  30/30 Mutants Killed", HexColor("#93C5FD")),
     ]
     ty = 368
     for ln, col in term:

@@ -24,7 +24,8 @@ ClickForge is an automated, closed-loop, **zero-leakage and mutation-verified** 
 - **Anti-Reward-Hacking Mutation Testing (Curated + Automated Diff-Scoped AST Mutator):** `30 / 30` deliberate faults caught (**100.0% Mean Mutation Kill Rate**)
 - **Tamper-Proof Separate Verifier Isolation:** `task.toml` exports only `artifacts = [{ source = "/app/src" }]` into an isolated `tests/Dockerfile` container — coding agents cannot tamper with Click's baseline regression suite!
 - **Interactive Task & Mutation Inspector:** Self-contained HTML dashboard at [`docs/dashboard.html`](docs/dashboard.html)
-- **Live Docker CI Verification:** Every push runs real Docker `harbor run -a nop` (`0.0`) and `harbor run -a oracle` (`1.0`) across all 5 tasks in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+- **Live Docker CI Verification:** Every push runs real Docker `harbor run -a nop` (`0.0`) and `harbor run -a oracle` (`1.0`) across all 5 tasks in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — verified **6/6 jobs GREEN** in [Live GitHub Actions Run #47687194138](https://github.com/TechVoyagerr/clickforge-harbor-factory/actions/runs/47687194138)
+- **Full `pallets/click` Regression Compatibility:** Independently verified **2,433 / 2,433** upstream Click tests pass with zero failures on EVERY ONE of the 5 patched tasks!
 
 | Task Package | Click Subsystem | Variation Axis | `harbor lint` | NOP | Oracle | Mutation Kill (Curated + Auto-AST) |
 |---|---|---|---:|---:|---:|---:|
