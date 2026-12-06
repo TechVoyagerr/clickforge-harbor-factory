@@ -1,0 +1,68 @@
+diff --git a/src/click/core.py b/src/click/core.py
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -360,6 +360,8 @@
+         token_normalize_func: t.Callable[[str], str] | None = None,
+         color: bool | None = None,
+         show_default: bool | None = None,
++        envvar_separator: str | None = None,
++        auto_envvar_exclude: cabc.Collection[str] | None = None,
+     ) -> None:
+         #: the parent context or `None` if none exists.
+         self.parent = parent
+@@ -475,6 +477,19 @@
+         #: will be ignored. Useful for completion.
+         self.resilient_parsing = resilient_parsing
+ 
++        if envvar_separator is None:
++            envvar_separator = parent.envvar_separator if parent is not None else "_"
++        if not envvar_separator:
++            raise ValueError("envvar_separator must be a non-empty string.")
++        self.envvar_separator: str = envvar_separator
++
++        if auto_envvar_exclude is None:
++            self.auto_envvar_exclude: frozenset[str] = (
++                parent.auto_envvar_exclude if parent is not None else frozenset()
++            )
++        else:
++            self.auto_envvar_exclude = frozenset(auto_envvar_exclude)
++
+         # If there is no envvar prefix yet, but the parent has one and
+         # the command on this level has a name, we can expand the envvar
+         # prefix automatically.
+@@ -485,7 +500,7 @@
+                 and self.info_name is not None
+             ):
+                 auto_envvar_prefix = (
+-                    f"{parent.auto_envvar_prefix}_{self.info_name.upper()}"
++                    f"{parent.auto_envvar_prefix}{self.envvar_separator}{self.info_name.upper()}"
+                 )
+         else:
+             auto_envvar_prefix = auto_envvar_prefix.upper()
+@@ -3430,8 +3445,9 @@
+                 self.allow_from_autoenv
+                 and ctx.auto_envvar_prefix is not None
+                 and self.name
++                and self.name not in ctx.auto_envvar_exclude
+             ):
+-                envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
++                envvar = f"{ctx.auto_envvar_prefix}{ctx.envvar_separator}{self.name.upper()}"
+ 
+             if envvar:
+                 if isinstance(envvar, str):
+@@ -3567,8 +3583,13 @@
+         if rv is not None:
+             return rv
+ 
+-        if self.allow_from_autoenv and ctx.auto_envvar_prefix is not None and self.name:
+-            envvar = f"{ctx.auto_envvar_prefix}_{self.name.upper()}"
++        if (
++            self.allow_from_autoenv
++            and ctx.auto_envvar_prefix is not None
++            and self.name
++            and self.name not in ctx.auto_envvar_exclude
++        ):
++            envvar = f"{ctx.auto_envvar_prefix}{ctx.envvar_separator}{self.name.upper()}"
+             rv = os.environ.get(envvar)
+ 
+             if rv:

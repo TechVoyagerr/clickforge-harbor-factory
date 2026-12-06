@@ -1,0 +1,7 @@
+[
+  "tests/test_feature.py::test_lifecycle_hooks_execution_order",
+  "tests/test_feature.py::test_after_invoke_can_transform_return_value",
+  "tests/test_feature.py::test_before_invoke_abort_short_circuits_callback",
+  "tests/test_feature.py::test_hooks_not_called_on_help",
+  "tests/test_feature.py::test_to_info_dict_exposes_hook_flags"
+]

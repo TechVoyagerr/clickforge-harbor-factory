@@ -1,0 +1,7 @@
+[
+  "tests/test_feature.py::test_write_table_simple_and_indent",
+  "tests/test_feature.py::test_write_table_grid_border",
+  "tests/test_feature.py::test_write_table_ansi_width_alignment",
+  "tests/test_feature.py::test_write_table_empty_rows",
+  "tests/test_feature.py::test_write_table_validation_errors"
+]

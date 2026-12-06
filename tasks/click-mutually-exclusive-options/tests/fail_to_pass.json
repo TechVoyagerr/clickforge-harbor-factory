@@ -1,0 +1,7 @@
+[
+  "tests/test_feature.py::test_mutually_exclusive_cli_conflict",
+  "tests/test_feature.py::test_mutually_exclusive_allows_single_option_with_defaults",
+  "tests/test_feature.py::test_mutually_exclusive_envvar_conflict",
+  "tests/test_feature.py::test_mutually_exclusive_help_annotation",
+  "tests/test_feature.py::test_mutually_exclusive_ignores_self_reference"
+]

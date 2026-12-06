@@ -1,0 +1,51 @@
+diff --git a/src/click/core.py b/src/click/core.py
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1047,6 +1047,8 @@
+         no_args_is_help: bool = False,
+         hidden: bool = False,
+         deprecated: bool | str = False,
++        before_invoke: t.Callable[[Context], t.Any] | None = None,
++        after_invoke: t.Callable[[Context, t.Any], t.Any] | None = None,
+     ) -> None:
+         #: the name the command thinks it has.  Upon registering a command
+         #: on a :class:`Group` the group will default the command name
+@@ -1076,6 +1078,8 @@
+         self.no_args_is_help = no_args_is_help
+         self.hidden = hidden
+         self.deprecated = deprecated
++        self.before_invoke = before_invoke
++        self.after_invoke = after_invoke
+ 
+     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
+         return {
+@@ -1086,6 +1090,8 @@
+             "short_help": self.short_help,
+             "hidden": self.hidden,
+             "deprecated": self.deprecated,
++            "has_before_invoke": self.before_invoke is not None,
++            "has_after_invoke": self.after_invoke is not None,
+         }
+ 
+     def __repr__(self) -> str:
+@@ -1410,8 +1416,19 @@
+             )
+             echo(style(message, fg="red"), err=True)
+ 
++        if self.before_invoke is not None:
++            self.before_invoke(ctx)
++
++        result = None
+         if self.callback is not None:
+-            return ctx.invoke(self.callback, **ctx.params)
++            result = ctx.invoke(self.callback, **ctx.params)
++
++        if self.after_invoke is not None:
++            transformed = self.after_invoke(ctx, result)
++            if transformed is not None:
++                result = transformed
++
++        return result
+ 
+     def shell_complete(self, ctx: Context, incomplete: str) -> list[CompletionItem]:
+         """Return a list of completions for the incomplete value. Looks

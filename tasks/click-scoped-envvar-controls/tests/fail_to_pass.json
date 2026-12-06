@@ -1,0 +1,7 @@
+[
+  "tests/test_feature.py::test_custom_envvar_separator_nested_groups",
+  "tests/test_feature.py::test_auto_envvar_exclude_blocks_auto_binding",
+  "tests/test_feature.py::test_explicit_envvar_still_works_when_excluded",
+  "tests/test_feature.py::test_show_envvar_respects_separator_and_exclude",
+  "tests/test_feature.py::test_empty_envvar_separator_raises_value_error"
+]

@@ -1,0 +1,49 @@
+schema_version = "1.4"
+artifacts = []
+
+[metadata]
+task_id = "click-scoped-envvar-controls"
+title = "Custom Auto-Envvar Separators & Parameter Exclusion Lists"
+repository = "pallets/click"
+repo_url = "https://github.com/pallets/click"
+base_commit = "cf19179e8e2fd54c601378cec9e0d21bb12b6fb1"
+release_tag = "8.5.1"
+license = "BSD-3-Clause"
+subsystem = "Environment Configuration"
+variation_axis = "Hierarchical Config Precedence"
+difficulty = "medium"
+category = "feature-development"
+tags = [
+    "python",
+    "click",
+    "feature-development",
+    "environment-configuration",
+]
+author_name = "TechVoyager (ClickForge Factory)"
+author_email = "adk0110112@gmail.com"
+generated_by = "clickforge==1.0.0"
+
+[verifier]
+timeout_sec = 300.0
+environment_mode = "separate"
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 600.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 600.0
+cpus = 2
+memory_mb = 4096
+storage_mb = 10240
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+PYTHONUNBUFFERED = "1"
+PYTHONDONTWRITEBYTECODE = "1"
+
+[solution.env]

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clickforge"
+version = "1.0.0"
+description = "Automated, Zero-Leakage, Mutation-Verified Coding Task Factory for pallets/click (Harbor v0.25.x)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "TechVoyager", email = "adk0110112@gmail.com" }]
+dependencies = [
+    "harbor>=0.25.0,<0.26.0",
+    "pydantic>=2.0.0",
+    "pytest>=8.0.0",
+    "rich>=13.0.0",
+    "tomli-w>=1.0.0",
+]
+
+[project.scripts]
+clickforge = "clickforge.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,84 @@
+diff --git a/src/click/formatting.py b/src/click/formatting.py
+--- a/src/click/formatting.py
++++ b/src/click/formatting.py
+@@ -294,6 +294,80 @@
+         finally:
+             self.dedent()
+ 
++    def write_table(
++        self,
++        headers: cabc.Sequence[str],
++        rows: cabc.Iterable[cabc.Sequence[str]],
++        col_spacing: int = 2,
++        border: str = "simple",
++    ) -> None:
++        """Writes an ANSI-aware aligned table into the formatter buffer.
++
++        :param headers: Sequence of non-empty column header strings.
++        :param rows: Iterable of row sequences matching ``len(headers)``.
++        :param col_spacing: Spaces between columns in ``"plain"`` and ``"simple"`` modes.
++        :param border: One of ``"plain"``, ``"simple"``, or ``"grid"``.
++        """
++        if border not in ("plain", "simple", "grid"):
++            raise ValueError(
++                f"Unsupported border style {border!r}; expected 'plain', 'simple', or 'grid'."
++            )
++        header_list = [str(h) for h in headers]
++        if not header_list:
++            raise ValueError("Table headers must not be empty.")
++
++        col_count = len(header_list)
++        normalized_rows: list[list[str]] = []
++        for idx, row in enumerate(rows):
++            row_list = [str(cell) for cell in row]
++            if len(row_list) != col_count:
++                raise ValueError(
++                    f"Row {idx} has {len(row_list)} columns; expected {col_count}."
++                )
++            normalized_rows.append(row_list)
++
++        widths = [term_len(h) for h in header_list]
++        for row_list in normalized_rows:
++            for i, cell in enumerate(row_list):
++                widths[i] = max(widths[i], term_len(cell))
++
++        indent_str = " " * self.current_indent
++
++        def _pad(text: str, width: int) -> str:
++            pad_len = max(width - term_len(text), 0)
++            return f"{text}{' ' * pad_len}"
++
++        if border == "grid":
++            rule = "+" + "+".join("-" * (w + 2) for w in widths) + "+"
++            header_rule = "+" + "+".join("=" * (w + 2) for w in widths) + "+"
++            self.write(f"{indent_str}{rule}\n")
++            header_cells = "|".join(
++                f" {_pad(cell, widths[i])} " for i, cell in enumerate(header_list)
++            )
++            self.write(f"{indent_str}|{header_cells}|\n")
++            self.write(f"{indent_str}{header_rule}\n")
++            for row_list in normalized_rows:
++                row_cells = "|".join(
++                    f" {_pad(cell, widths[i])} " for i, cell in enumerate(row_list)
++                )
++                self.write(f"{indent_str}|{row_cells}|\n")
++                self.write(f"{indent_str}{rule}\n")
++            return
++
++        sep = " " * col_spacing
++        header_line = sep.join(
++            _pad(cell, widths[i]) for i, cell in enumerate(header_list)
++        ).rstrip()
++        self.write(f"{indent_str}{header_line}\n")
++        if border == "simple":
++            underline = sep.join("-" * w for w in widths)
++            self.write(f"{indent_str}{underline}\n")
++        for row_list in normalized_rows:
++            line = sep.join(
++                _pad(cell, widths[i]) for i, cell in enumerate(row_list)
++            ).rstrip()
++            self.write(f"{indent_str}{line}\n")
++
+     def getvalue(self) -> str:
+         """Returns the buffer contents."""
+         return "".join(self.buffer)

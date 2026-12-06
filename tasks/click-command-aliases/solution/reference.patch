@@ -1,0 +1,104 @@
+diff --git a/src/click/core.py b/src/click/core.py
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1047,6 +1047,7 @@
+         no_args_is_help: bool = False,
+         hidden: bool = False,
+         deprecated: bool | str = False,
++        aliases: cabc.Sequence[str] | None = None,
+     ) -> None:
+         #: the name the command thinks it has.  Upon registering a command
+         #: on a :class:`Group` the group will default the command name
+@@ -1076,6 +1077,7 @@
+         self.no_args_is_help = no_args_is_help
+         self.hidden = hidden
+         self.deprecated = deprecated
++        self.aliases: tuple[str, ...] = tuple(aliases or ())
+ 
+     def to_info_dict(self, ctx: Context) -> dict[str, t.Any]:
+         return {
+@@ -1749,6 +1751,10 @@
+ 
+         #: The registered subcommands by their exported names.
+         self.commands = commands
++        self._aliases: dict[str, str] = {}
++        for _cmd_name, _cmd_obj in list(self.commands.items()):
++            for _alias in getattr(_cmd_obj, "aliases", ()):
++                self._register_alias(_alias, _cmd_name)
+ 
+         if no_args_is_help is None:
+             no_args_is_help = not invoke_without_command
+@@ -1800,13 +1806,40 @@
+         info_dict.update(commands=commands, chain=self.chain)
+         return info_dict
+ 
+-    def add_command(self, cmd: Command, name: str | None = None) -> None:
++    def _register_alias(self, alias: str, target_name: str) -> None:
++        if alias in self.commands and alias != target_name:
++            raise ValueError(
++                f"Alias {alias!r} conflicts with existing command {alias!r}."
++            )
++        if alias in self._aliases and self._aliases[alias] != target_name:
++            raise ValueError(
++                f"Alias {alias!r} is already registered for command {self._aliases[alias]!r}."
++            )
++        self._aliases[alias] = target_name
++
++    def add_command(
++        self,
++        cmd: Command,
++        name: str | None = None,
++        aliases: cabc.Sequence[str] | None = None,
++    ) -> None:
+         """Registers another :class:`Command` with this group.  If the name
+         is not provided, the name of the command is used.
+         """
+         name = name or cmd.name
+         if name is None:
+             raise TypeError("Command has no name.")
++        if name in self._aliases:
++            raise ValueError(
++                f"Command name {name!r} conflicts with existing alias for {self._aliases[name]!r}."
++            )
++        combined_aliases: list[str] = list(getattr(cmd, "aliases", ()))
++        if aliases:
++            for a in aliases:
++                if a not in combined_aliases:
++                    combined_aliases.append(a)
++        for alias in combined_aliases:
++            self._register_alias(alias, name)
+         _check_nested_chain(self, name, cmd, register=True)
+         self.commands[name] = cmd
+ 
+@@ -1960,7 +1993,12 @@
+         """Given a context and a command name, this returns a :class:`Command`
+         object if it exists or returns ``None``.
+         """
+-        return self.commands.get(cmd_name)
++        if cmd_name in self.commands:
++            return self.commands[cmd_name]
++        canonical = self._aliases.get(cmd_name)
++        if canonical is not None:
++            return self.commands.get(canonical)
++        return None
+ 
+     def list_commands(self, ctx: Context) -> list[str]:
+         """Returns a list of subcommand names in the order they should appear."""
+@@ -1996,8 +2034,16 @@
+ 
+             rows = []
+             for subcommand, cmd in commands:
++                cmd_aliases = sorted(
++                    a for a, target in self._aliases.items() if target == subcommand
++                )
++                label = (
++                    f"{subcommand} ({', '.join(cmd_aliases)})"
++                    if cmd_aliases
++                    else subcommand
++                )
+                 help = cmd.get_short_help_str(limit)
+-                rows.append((subcommand, help))
++                rows.append((label, help))
+ 
+             if rows:
+                 with formatter.section(_("Commands")):

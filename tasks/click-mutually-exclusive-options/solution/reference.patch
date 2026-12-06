@@ -1,0 +1,77 @@
+diff --git a/src/click/core.py b/src/click/core.py
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1364,6 +1364,31 @@
+             self.parse_args(ctx, args)
+         return ctx
+ 
++    def _validate_mutually_exclusive(
++        self, ctx: Context, params: list[Parameter]
++    ) -> None:
++        explicit_sources = {ParameterSource.COMMANDLINE, ParameterSource.ENVIRONMENT}
++        options_by_name = {
++            p.name: p for p in params if isinstance(p, Option) and p.name is not None
++        }
++        provided = {
++            name
++            for name in options_by_name
++            if ctx.get_parameter_source(name) in explicit_sources
++        }
++        for name, opt in options_by_name.items():
++            if name not in provided or not opt.mutually_exclusive_with:
++                continue
++            for other_name in opt.mutually_exclusive_with:
++                if other_name != name and other_name in provided:
++                    other_opt = options_by_name.get(other_name)
++                    lhs = opt.opts[0] if opt.opts else name
++                    rhs = other_opt.opts[0] if (other_opt and other_opt.opts) else other_name
++                    raise UsageError(
++                        f"Illegal usage: '{lhs}' is mutually exclusive with '{rhs}'.",
++                        ctx=ctx,
++                    )
++
+     def parse_args(self, ctx: Context, args: list[str]) -> list[str]:
+         if not args and self.no_args_is_help and not ctx.resilient_parsing:
+             raise NoArgsIsHelpError(ctx)
+@@ -1371,8 +1396,12 @@
+         parser = self.make_parser(ctx)
+         opts, args, param_order = parser.parse_args(args=args)
+ 
+-        for param in iter_params_for_processing(param_order, self.get_params(ctx)):
++        params_list = self.get_params(ctx)
++        for param in iter_params_for_processing(param_order, params_list):
+             _, args = param.handle_parse_result(ctx, opts, args)
++
++        if not ctx.resilient_parsing:
++            self._validate_mutually_exclusive(ctx, params_list)
+ 
+         # We now have all parameters' values into `ctx.params`, but the data may contain
+         # the `UNSET` sentinel.
+@@ -2999,6 +3028,7 @@
+         show_choices: bool = True,
+         show_envvar: bool = False,
+         deprecated: bool | str = False,
++        mutually_exclusive_with: cabc.Sequence[str] | None = None,
+         **attrs: t.Any,
+     ) -> None:
+         super().__init__(
+@@ -3053,6 +3083,9 @@
+         self.show_default = show_default
+         self.show_choices = show_choices
+         self.show_envvar = show_envvar
++        self.mutually_exclusive_with: tuple[str, ...] = tuple(
++            mutually_exclusive_with or ()
++        )
+ 
+         # Phase 5: validate. Raises on illegal kwarg combinations.
+         self._validate(prompt, deprecated)
+@@ -3413,6 +3446,9 @@
+             extra_items.append(extra["range"])
+         if "required" in extra:
+             extra_items.append(_(extra["required"]))
++        if self.mutually_exclusive_with:
++            peers = ", ".join(self.mutually_exclusive_with)
++            extra_items.append(f"mutually exclusive with: {peers}")
+ 
+         if extra_items:
+             extra_str = "; ".join(extra_items)
