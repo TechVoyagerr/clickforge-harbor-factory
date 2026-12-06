@@ -16,7 +16,12 @@ def build_task_toml(bundle: TaskArtifactBundle, profile: RepoProfile) -> str:
     """Render a Harbor v0.25.0 (schema_version 1.4) compliant task.toml."""
     config = {
         "schema_version": "1.4",
-        "artifacts": [],
+        "artifacts": [
+            {
+                "source": "/app/src",
+                "exclude": ["**/__pycache__", "**/*.pyc"],
+            }
+        ],
         "metadata": {
             "task_id": bundle.task_id,
             "title": bundle.title,
@@ -196,11 +201,21 @@ def package_harbor_task(
     _make_executable(solve_path)
 
     (tests_dir / "Dockerfile").write_text(
-        """FROM python:3.12-slim
+        f"""FROM python:3.12-slim
 
-RUN pip install --no-cache-dir pytest==9.2.0
+ENV PYTHONDONTWRITEBYTECODE=1 \\
+    PYTHONUNBUFFERED=1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \\
+        git \\
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+
+RUN git clone {profile.repo_url}.git /app \\
+    && git checkout {profile.base_commit}
+
+RUN pip install --no-cache-dir -e . pytest==9.2.0
 
 COPY . /tests/
 """,

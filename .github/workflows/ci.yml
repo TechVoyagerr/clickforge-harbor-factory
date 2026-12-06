@@ -1,0 +1,87 @@
+name: ClickForge Harbor v0.25.0 Full Docker CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  pipeline-and-ast-mutation-suite:
+    name: Pipeline Unit Tests, Harbor Lint & AST Mutation Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ClickForge & Harbor 0.25.x
+        run: |
+          python -m pip install --upgrade pip
+          pip install "harbor==0.25.*" pytest==9.2.0 pydantic rich tomli-w requests
+          pip install --no-deps -e .
+
+      - name: Run ClickForge Unit & Schema Test Suite
+        run: pytest -v tests/test_clickforge.py
+
+      - name: Run End-to-End 6-Gate Factory Pipeline
+        run: clickforge run --repo-dir .cache/click --output-dir tasks --reports-dir reports --ref 8.5.1
+
+      - name: Run Official Harbor v0.25.x Lint on All 5 Tasks
+        run: |
+          for d in tasks/*; do
+            echo "=== harbor lint $d ==="
+            harbor lint "$d"
+          done
+
+  docker-harbor-matrix:
+    name: Real Docker Harbor Run (NOP=0.0 & Oracle=1.0)
+    needs: pipeline-and-ast-mutation-suite
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        task:
+          - click-mutually-exclusive-options
+          - click-command-aliases
+          - click-scoped-envvar-controls
+          - click-structured-table-formatter
+          - click-command-lifecycle-hooks
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Harbor 0.25.x
+        run: |
+          python -m pip install --upgrade pip
+          pip install "harbor==0.25.*"
+
+      - name: Harbor Baseline NOP Check in Docker (Expected Reward = 0.0)
+        run: |
+          harbor run -p "tasks/${{ matrix.task }}" -a nop -k 1 -o out/nop --no-delete -y
+          python3 - <<'PYEOF'
+          import pathlib, sys
+          rewards = list(pathlib.Path("out/nop").rglob("reward.txt"))
+          assert rewards, "No reward.txt found for NOP run!"
+          val = float(rewards[0].read_text().strip())
+          print(f"DOCKER HARBOR NOP REWARD: {val}")
+          assert val == 0.0, f"Expected NOP reward 0.0, got {val}"
+          PYEOF
+
+      - name: Harbor Oracle Check in Docker (Expected Reward = 1.0)
+        run: |
+          harbor run -p "tasks/${{ matrix.task }}" -a oracle -k 1 -o out/oracle --no-delete -y
+          python3 - <<'PYEOF'
+          import pathlib, sys
+          rewards = list(pathlib.Path("out/oracle").rglob("reward.txt"))
+          assert rewards, "No reward.txt found for Oracle run!"
+          val = float(rewards[0].read_text().strip())
+          print(f"DOCKER HARBOR ORACLE REWARD: {val}")
+          assert val == 1.0, f"Expected Oracle reward 1.0, got {val}"
+          PYEOF

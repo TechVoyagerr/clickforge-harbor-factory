@@ -18,6 +18,7 @@ from .models import (
     TaskArtifactBundle,
     TaskValidationResult,
 )
+from .mutator import generate_ast_mutants
 
 
 def _run_pytest_nodes(
@@ -165,7 +166,9 @@ def validate_task_package(
             python_exe,
         )
 
-        # Gate 3: Automated Mutation Testing (anti-reward-hacking proof!)
+        # Gate 3: Automated Mutation Testing (Anti-Reward-Hacking Proof)
+        # Combines curated behavioral mutations AND automatic diff-scoped Python AST
+        # mutations (works on ANY task without manual mutant authoring!).
         mutation_results: list[MutationResult] = []
         for mut in bundle.mutations:
             target = worktree / mut.target_file
@@ -203,6 +206,37 @@ def validate_task_package(
                             f"Caught by suite ({m_ff} feature / {m_rf} reg failed)"
                             if killed
                             else "SURVIVED: tests did not detect mutation!"
+                        ),
+                    )
+                )
+            finally:
+                target.write_text(original_content, encoding="utf-8")
+
+        # Auto-discovered diff-scoped AST mutants (zero hardcoding!)
+        auto_mutants = generate_ast_mutants(worktree, bundle.patch_diff, max_mutants=3)
+        for am in auto_mutants:
+            target = worktree / am.target_file
+            original_content = target.read_text(encoding="utf-8")
+            target.write_text(am.mutated_source, encoding="utf-8")
+            try:
+                m_fp, m_ff, m_rp, m_rf, m_reward = _run_pytest_nodes(
+                    worktree,
+                    feature_test_path,
+                    bundle.fail_to_pass,
+                    bundle.pass_to_pass,
+                    python_exe,
+                )
+                killed = m_reward < 1.0
+                mutation_results.append(
+                    MutationResult(
+                        mutant_id=am.mutant_id,
+                        description=f"[Auto-AST] {am.description}",
+                        killed=killed,
+                        reward_on_mutant=m_reward,
+                        error_summary=(
+                            f"Caught by suite ({m_ff} feature / {m_rf} reg failed)"
+                            if killed
+                            else "SURVIVED: auto-AST mutant survived!"
                         ),
                     )
                 )

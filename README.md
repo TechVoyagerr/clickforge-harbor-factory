@@ -1,9 +1,11 @@
 # ClickForge — Automated Coding Task Factory for `pallets/click` (Harbor v0.25.x)
 
+[![Harbor v0.25.0 Docker CI](https://github.com/TechVoyagerr/clickforge-harbor-factory/actions/workflows/ci.yml/badge.svg)](https://github.com/TechVoyagerr/clickforge-harbor-factory/actions/workflows/ci.yml)
+
 > **Innodata AI Hackathon (Track 1: Coding Task Factory)**  
 > **Team:** TechVoyager  
 > **Target Repository:** [`pallets/click`](https://github.com/pallets/click) @ release tag `8.5.1` (`cf19179e8e2fd54c601378cec9e0d21bb12b6fb1`)  
-> **Task Specification:** Harbor `v0.25.0` (`schema_version = "1.4"`)
+> **Task Specification:** Harbor `v0.25.0` (`schema_version = "1.4"`, tamper-proof separate verifier containers)
 
 ClickForge is an automated, closed-loop, **zero-leakage and mutation-verified** Coding Task Factory that ingests a verified baseline commit of `pallets/click`, discovers orthogonal subsystems via Python AST analysis, rejects features that already exist upstream, synthesizes realistic feature-development tasks, packages them to Harbor `v0.25.x` standards, and verifies every package across **Harbor Lint + NOP (`0.0`) + Oracle (`1.0`) + Automated Mutation Testing (`100%` Kill Rate)**.
 
@@ -18,16 +20,19 @@ ClickForge is an automated, closed-loop, **zero-leakage and mutation-verified** 
 - **Valid Task Yield:** `5 / 5` (**100.0%**) passing every gate
 - **Official `harbor lint` (`harbor==0.25.0`):** `5 / 5` **PASS** (0 errors, 0 warnings)
 - **NOP Baseline Check:** `5 / 5` exact `0.0` reward (0 regression failures)
-- **Oracle Reference Check:** `5 / 5` exact `1.0` reward (25/25 feature tests pass, 0 regression failures)
-- **Anti-Reward-Hacking Mutation Testing:** `15 / 15` deliberate faults caught (**100.0% Mean Mutation Kill Rate**)
+- **Oracle Reference Check:** `5 / 5` exact `1.0` reward (`26/26` feature tests pass, `0` regression failures)
+- **Anti-Reward-Hacking Mutation Testing (Curated + Automated Diff-Scoped AST Mutator):** `30 / 30` deliberate faults caught (**100.0% Mean Mutation Kill Rate**)
+- **Tamper-Proof Separate Verifier Isolation:** `task.toml` exports only `artifacts = [{ source = "/app/src" }]` into an isolated `tests/Dockerfile` container — coding agents cannot tamper with Click's baseline regression suite!
+- **Interactive Task & Mutation Inspector:** Self-contained HTML dashboard at [`docs/dashboard.html`](docs/dashboard.html)
+- **Live Docker CI Verification:** Every push runs real Docker `harbor run -a nop` (`0.0`) and `harbor run -a oracle` (`1.0`) across all 5 tasks in [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
 
-| Task Package | Click Subsystem | Variation Axis | `harbor lint` | NOP | Oracle | Mutation Kill |
+| Task Package | Click Subsystem | Variation Axis | `harbor lint` | NOP | Oracle | Mutation Kill (Curated + Auto-AST) |
 |---|---|---|---:|---:|---:|---:|
-| `tasks/click-mutually-exclusive-options` | Parameter Validation | Cross-Parameter Constraints | PASS | `0.0` | `1.0` | **100% (3/3)** |
-| `tasks/click-command-aliases` | Command Routing | Multi-Name Dispatch & Conflicts | PASS | `0.0` | `1.0` | **100% (3/3)** |
-| `tasks/click-scoped-envvar-controls` | Environment Config | Hierarchical Config Precedence | PASS | `0.0` | `1.0` | **100% (3/3)** |
-| `tasks/click-structured-table-formatter` | Output Formatting | ANSI-Aware Terminal Layout | PASS | `0.0` | `1.0` | **100% (3/3)** |
-| `tasks/click-command-lifecycle-hooks` | Execution Lifecycle | Middleware & Result Hooks | PASS | `0.0` | `1.0` | **100% (3/3)** |
+| `tasks/click-mutually-exclusive-options` | Parameter Validation | Cross-Parameter Constraints | PASS | `0.0` | `1.0` | **100% (6/6)** |
+| `tasks/click-command-aliases` | Command Routing | Multi-Name Dispatch & Conflicts | PASS | `0.0` | `1.0` | **100% (6/6)** |
+| `tasks/click-scoped-envvar-controls` | Environment Config | Hierarchical Config Precedence | PASS | `0.0` | `1.0` | **100% (6/6)** |
+| `tasks/click-structured-table-formatter` | Output Formatting | ANSI-Aware Terminal Layout | PASS | `0.0` | `1.0` | **100% (6/6)** |
+| `tasks/click-command-lifecycle-hooks` | Execution Lifecycle | Middleware & Result Hooks | PASS | `0.0` | `1.0` | **100% (6/6)** |
 
 ---
 
@@ -88,20 +93,25 @@ harbor run -p tasks/click-mutually-exclusive-options -a oracle -k 1 -o out/oracl
 
 ```text
 clickforge-harbor-factory/
+├── .github/workflows/ci.yml   # Real Docker `harbor run` NOP/Oracle CI matrix across all 5 tasks
 ├── src/clickforge/
 │   ├── models.py              # Pydantic schemas for profiles, bundles, and validation reports
 │   ├── repo_analyzer.py       # Git checkout, baseline pytest check, and Python AST indexer
 │   ├── variation_planner.py   # Subsystem diversity planner and upstream novelty gate
-│   ├── synthesizer.py         # Pluggable LLM + deterministic AST unified-diff patch synthesizer
+│   ├── llm_engine.py          # Real pluggable LLM client (OpenRouter/OpenAI/Anthropic/Gemini) + self-repair
+│   ├── synthesizer.py         # Dual-mode LLM self-repair + deterministic AST unified-diff synthesizer
+│   ├── mutator.py             # Automated diff-scoped Python AST mutation engine (zero hardcoding)
 │   ├── leakage_linter.py      # Anti-leakage spec linter + official `harbor lint` runner
-│   ├── harbor_packager.py     # Harbor v0.25.0 (schema 1.4) packager + fail_to_pass/pass_to_pass
-│   ├── validator.py           # 3-Gate verifier: NOP (0.0), Oracle (1.0), Mutation Testing
+│   ├── harbor_packager.py     # Harbor v0.25.0 (schema 1.4) packager + tamper-proof separate verifier
+│   ├── validator.py           # 3-Gate verifier: NOP (0.0), Oracle (1.0), Curated + Auto-AST Mutation
+│   ├── dashboard.py           # Self-contained interactive HTML Task & Mutation Inspector generator
 │   └── cli.py                 # End-to-end CLI and Markdown/JSON evidence report generator
+├── tests/test_clickforge.py   # Unit & Harbor v0.25.0 schema test suite for ClickForge itself
 ├── tasks/                     # 5 inspectable, Harbor v0.25.0 verified task packages
 ├── reports/                   # Machine-readable validation_report.json & repo_ast_profile.json
-├── docs/                      # Solution Deck PDF and Demo Walkthrough assets
-├── TECHNICAL_REPORT.md        # Architecture, design trade-offs, tool disclosure, failure analysis
-└── VALIDATION_EVIDENCE.md     # Full NOP/Oracle/Mutation verification ledger
+├── docs/                      # Solution Deck PDF, Demo Walkthrough Video, and Interactive dashboard.html
+├── TECHNICAL_REPORT.md        # Architecture, real failure cases caught, tool disclosure
+└── VALIDATION_EVIDENCE.md     # Full NOP/Oracle/30-Mutant verification ledger
 ```
 
 ---

@@ -7,7 +7,7 @@
   "baseline_passed": 2433,
   "baseline_skipped": 25,
   "baseline_failed": 0,
-  "baseline_duration_sec": 3.02,
+  "baseline_duration_sec": 3.57,
   "modules": [
     {
       "path": "src/click/__init__.py",

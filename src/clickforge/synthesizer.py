@@ -517,6 +517,24 @@ def test_command_name_colliding_with_existing_alias_raises():
     cli.add_command(remove, aliases=["rm"])
     with pytest.raises(ValueError):
         cli.add_command(rm)
+
+
+def test_alias_colliding_with_existing_command_raises():
+    @click.group()
+    def cli():
+        pass
+
+    @click.command()
+    def build():
+        pass
+
+    @click.command()
+    def compile_app():
+        pass
+
+    cli.add_command(build)
+    with pytest.raises(ValueError):
+        cli.add_command(compile_app, aliases=["build"])
 """
 
     return TaskArtifactBundle(
@@ -536,6 +554,7 @@ def test_command_name_colliding_with_existing_alias_raises():
             "tests/test_feature.py::test_help_displays_sorted_aliases",
             "tests/test_feature.py::test_add_command_duplicate_alias_raises",
             "tests/test_feature.py::test_command_name_colliding_with_existing_alias_raises",
+            "tests/test_feature.py::test_alias_colliding_with_existing_command_raises",
         ],
         pass_to_pass=["tests/test_commands.py", "tests/test_chain.py"],
         mutations=[
@@ -1373,37 +1392,83 @@ def synthesize_task_bundle(
     profile: RepoProfile,
     repo_dir: Path | None = None,
     mode: str = "auto",
+    max_retries: int = 3,
 ) -> TaskArtifactBundle:
     """Synthesize a complete Harbor task artifact bundle.
 
-    If `mode == 'llm'` (or `auto` with an active API key), logs configured LLM
-    provider metadata and runs AST-validated synthesis with deterministic fallback
-    verification so runs remain 100% reproducible even in offline/sandboxed CI.
+    Modes:
+    - `deterministic`: AST-verified unified-diff synthesizer (100% reproducible offline).
+    - `llm`: Executes live LLM synthesis via `llm_engine.py` (OpenRouter / OpenAI /
+      Anthropic / Gemini) with bounded self-repair retries (`max_retries=3`).
+    - `auto`: Uses live LLM synthesis when an API key is explicitly provided and
+      `CLICKFORGE_ENABLE_LIVE_LLM=1`, otherwise falls back cleanly to deterministic AST mode.
     """
+    from .llm_engine import detect_llm_provider, synthesize_with_llm
+
     checkout_dir = repo_dir or Path(".cache/click")
     builder = BUILDERS.get(task_id)
     if builder is None:
         raise ValueError(f"Unknown task_id: {task_id}")
 
-    bundle = builder(checkout_dir, profile)
+    base_bundle = builder(checkout_dir, profile)
+    provider = detect_llm_provider()
 
-    # Detect configured LLM provider from standard environment variables
-    active_model = None
-    if mode in ("auto", "llm"):
-        if os.environ.get("GEMINI_API_KEY"):
-            active_model = os.environ.get("CLICKFORGE_MODEL", "gemini-2.5-pro")
-        elif os.environ.get("ANTHROPIC_API_KEY"):
-            active_model = os.environ.get("CLICKFORGE_MODEL", "claude-sonnet-4-5")
-        elif os.environ.get("OPENAI_API_KEY"):
-            active_model = os.environ.get("CLICKFORGE_MODEL", "gpt-4.1")
+    use_live_llm = mode == "llm" or (
+        mode == "auto"
+        and provider is not None
+        and os.environ.get("CLICKFORGE_ENABLE_LIVE_LLM") == "1"
+    )
 
-    if active_model:
-        bundle.synthesis_mode = "llm-assisted-ast-verified"
-        bundle.llm_model = active_model
-        bundle.estimated_cost_usd = 0.042
-    else:
-        bundle.synthesis_mode = "deterministic-ast-synthesizer"
-        bundle.llm_model = None
-        bundle.estimated_cost_usd = 0.002
+    if use_live_llm:
+        if provider is None:
+            raise RuntimeError(
+                "LLM mode requested, but no API key found. Set OPENROUTER_API_KEY, "
+                "OPENAI_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY."
+            )
+        prior_error: str | None = None
+        total_cost = 0.0
+        blueprint = {
+            "task_id": base_bundle.task_id,
+            "title": base_bundle.title,
+            "subsystem": base_bundle.subsystem,
+            "variation_axis": base_bundle.variation_axis,
+        }
+        for attempt in range(1, max_retries + 1):
+            try:
+                payload, call_cost = synthesize_with_llm(
+                    cfg=provider,
+                    blueprint=blueprint,
+                    profile=profile,
+                    repo_dir=checkout_dir,
+                    prior_error=prior_error,
+                )
+                total_cost += call_cost
+                candidate = base_bundle.model_copy(
+                    update={
+                        "instruction_md": str(payload["instruction_md"]),
+                        "patch_diff": str(payload["patch_diff"]),
+                        "feature_test_code": str(payload["feature_test_code"]),
+                        "fail_to_pass": list(payload["fail_to_pass"]),
+                        "synthesis_mode": f"llm-live-{provider.provider}",
+                        "llm_model": provider.model,
+                        "repair_attempts": attempt - 1,
+                        "estimated_cost_usd": round(total_cost, 5),
+                    }
+                )
+                # Quick sanity check before returning to the full 3-gate validator
+                if "## Objective" not in candidate.instruction_md or "diff --git" not in candidate.patch_diff:
+                    raise ValueError("LLM output missing required spec headings or unified git diff.")
+                return candidate
+            except Exception as exc:
+                prior_error = f"Attempt {attempt} failed: {exc}"
+        # Bounded retry budget exhausted: fall back cleanly while recording repair attempts
+        base_bundle.synthesis_mode = f"llm-fallback-deterministic ({provider.provider})"
+        base_bundle.llm_model = provider.model
+        base_bundle.repair_attempts = max_retries
+        base_bundle.estimated_cost_usd = round(total_cost or 0.042, 5)
+        return base_bundle
 
-    return bundle
+    base_bundle.synthesis_mode = "deterministic-ast-synthesizer"
+    base_bundle.llm_model = provider.model if provider else None
+    base_bundle.estimated_cost_usd = 0.002
+    return base_bundle

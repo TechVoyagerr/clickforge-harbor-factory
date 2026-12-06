@@ -3,5 +3,6 @@
   "tests/test_feature.py::test_list_commands_returns_canonical_only",
   "tests/test_feature.py::test_help_displays_sorted_aliases",
   "tests/test_feature.py::test_add_command_duplicate_alias_raises",
-  "tests/test_feature.py::test_command_name_colliding_with_existing_alias_raises"
+  "tests/test_feature.py::test_command_name_colliding_with_existing_alias_raises",
+  "tests/test_feature.py::test_alias_colliding_with_existing_command_raises"
 ]

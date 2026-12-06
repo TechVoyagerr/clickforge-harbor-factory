@@ -1,5 +1,11 @@
 schema_version = "1.4"
-artifacts = []
+
+[[artifacts]]
+source = "/app/src"
+exclude = [
+    "**/__pycache__",
+    "**/*.pyc",
+]
 
 [metadata]
 task_id = "click-command-lifecycle-hooks"

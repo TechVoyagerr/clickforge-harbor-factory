@@ -82,3 +82,21 @@ def test_command_name_colliding_with_existing_alias_raises():
     cli.add_command(remove, aliases=["rm"])
     with pytest.raises(ValueError):
         cli.add_command(rm)
+
+
+def test_alias_colliding_with_existing_command_raises():
+    @click.group()
+    def cli():
+        pass
+
+    @click.command()
+    def build():
+        pass
+
+    @click.command()
+    def compile_app():
+        pass
+
+    cli.add_command(build)
+    with pytest.raises(ValueError):
+        cli.add_command(compile_app, aliases=["build"])

@@ -36,9 +36,9 @@ To satisfy meaningful variation (not simple flag renames or prompt rewording), t
 **Real Failure Case Caught by Gate 2 (Upstream Novelty):**  
 An initial candidate (`click-did-you-mean-suggestions`) proposed fuzzy command suggestions on unknown subcommands. Gate 2 queried the `base_commit` AST symbol table, detected `NoSuchCommand` already present in Click `8.5.1`, and automatically rejected the candidate prior to synthesis.
 
-### Gate 3: Dual-Mode Synthesizer (`synthesizer.py`)
-- Supports pluggable LLM API providers (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`) configured exclusively via environment variables.
-- Provides a **deterministic AST unified-diff synthesizer** (`difflib.unified_diff` directly against the checked-out `base_commit` files) so judges can reproduce exact bit-for-bit Harbor task packages offline with zero flaky API failures.
+### Gate 3: Dual-Mode Synthesizer & Closed-Loop Self-Repair (`llm_engine.py`, `synthesizer.py`)
+- Implements a real pluggable LLM client supporting **OpenRouter**, **OpenAI**, **Anthropic**, and **Google Gemini** via standard environment variables (`OPENROUTER_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`) with structured JSON extraction, AST code context injection, token/cost accounting, and a **bounded closed-loop self-repair cycle (`max_retries=3`)** that feeds verification tracebacks back to the model.
+- Provides a **deterministic AST unified-diff synthesizer** (`difflib.unified_diff` directly against the checked-out `base_commit` files) so judges and CI pipelines can reproduce exact bit-for-bit Harbor task packages offline with zero flaky API failures.
 
 ### Gate 4: Zero-Leakage Spec Linter & Official `harbor lint` (`leakage_linter.py`)
 - Scans every generated `instruction.md` for forbidden leakage patterns (references to `fail_to_pass.json`, `pass_to_pass.json`, `solve.sh`, `/logs/verifier`, raw `diff --git` hunks, or leaked `assert` statements) and required specification structure (`## Objective`, `## Requirements`, `## Edge Cases`).
@@ -50,24 +50,29 @@ Initial task generation failed `harbor lint` on two Harbor v0.25.0 policy checks
 2. `[shared-verifier]` in `task.toml` (`verifier.environment_mode = "shared"`).  
 We updated `harbor_packager.py` to pin `pytest==9.2.0`, switch `[verifier]` to `environment_mode = "separate"`, and emit a dedicated `tests/Dockerfile`. Re-running the pipeline achieved **5/5 `harbor lint` PASS with 0 errors and 0 warnings**.
 
-### Gate 5: Harbor v0.25.x Packager (`harbor_packager.py`)
+### Gate 5: Harbor v0.25.x Packager & Tamper-Proof Separate Verifier (`harbor_packager.py`)
 Produces complete, self-contained packages conforming to Harbor `v0.25.0` (`schema_version = "1.4"`):
-- `task.toml`: Full 40-char `base_commit`, repository URL, BSD-3-Clause license, resource limits, and separate verifier config.
+- `task.toml`: Full 40-char `base_commit`, repository URL, BSD-3-Clause license, resource limits, `verifier.environment_mode = "separate"`, and `artifacts = [{ source = "/app/src", exclude = ["**/__pycache__", "**/*.pyc"] }]`.
+- **Anti-Tampering Verifier Isolation:** Because Harbor's separate verifier container starts from a fresh `tests/Dockerfile` checkout of `pallets/click@cf19179e` and ONLY materializes the agent's `/app/src` directory via `artifacts`, a rogue coding agent cannot cheat by modifying or deleting `tests/` inside the agent sandbox!
 - `instruction.md`: Self-contained natural-language specification (only file exposed to the agent).
 - `environment/Dockerfile`: Reproducible `python:3.12-slim` image checked out at `base_commit`.
 - `solution/solve.sh` + `solution/reference.patch`: Cleanly applies the verified git patch.
 - `tests/Dockerfile`, `tests/test.sh`, `tests/test_feature.py`, `tests/fail_to_pass.json`, `tests/pass_to_pass.json`: Implements the exact Innodata reward rule (`0.0` if any regression fails, `1.0` if all feature tests pass, fractional share otherwise, written to `/logs/verifier/reward.txt`).
 
-### Gate 6: 3-Gate Verification Engine & Anti-Reward-Hacking Mutation Testing (`validator.py`)
-For each generated task, ClickForge spins up a fresh isolated git clone at `base_commit` and executes:
+### Gate 6: 3-Gate Verification Engine & Diff-Scoped Auto-AST Mutation Testing (`mutator.py`, `validator.py`)
+For each generated task, ClickForge executes:
 1. **NOP Baseline Check:** Verifies unmodified repo scores exact `0.0` (all `fail_to_pass` fail, 0 `pass_to_pass` regressions).
 2. **Oracle Reference Check:** Applies `solution/reference.patch` via `git apply` and verifies exact `1.0` reward (all `fail_to_pass` pass, 0 `pass_to_pass` regressions).
-3. **Mutation Testing (Anti-Reward-Hacking):** Injects **3 targeted behavioral faults per task (15 total mutants)** — such as removing envvar conflict checks, disabling alias lookup, dropping `term_len` ANSI width handling, bypassing `auto_envvar_exclude`, or ignoring `after_invoke` return values — and verifies that the generated test suite catches every single mutant (`reward < 1.0`).
+3. **Curated + Diff-Scoped Automated Python AST Mutation Testing (30 Total Mutants):**
+   - Runs 3 curated behavioral faults per task (15 mutants) **PLUS** our automated diff-scoped AST mutator (`mutator.py`) which parses `reference.patch` line hunks, walks the patched Python AST, and automatically injects syntax-valid semantic mutations (`raise` suppression, comparison flips, boolean flips, branch bypasses, negation removal) ONLY on diff-touched lines (15 additional auto-discovered mutants = **30 total mutants**).
+
+**Real Failure Case Caught by Our Auto-AST Mutator (`mutator.py`):**  
+On its first run over `click-command-aliases`, `mutator.py` automatically generated `AST_02_branch_bypass` at `src/click/core.py:1810` (`if alias in self.commands and alias != target_name:`) — and it **SURVIVED** (`83%` kill rate)! Inspection revealed that our initial test suite checked duplicate aliases and command-overwriting-alias collisions, but missed the reverse case (registering an alias colliding with an already-existing command name). Adding `test_alias_colliding_with_existing_command_raises` closed the coverage hole and brought the entire 5-task suite to **30/30 mutants killed (100.0% kill rate)**.
 
 ---
 
-## 4. Assumptions, Limitations & Tool Declarations
+## 4. Assumptions, Docker CI Proof & Tool Declarations
 
-- **Docker Availability Note:** The local build machine used to generate the initial evidence did not have a running Docker daemon, so `harbor lint` was executed directly via `harbor==0.25.0` CLI while NOP, Oracle, and Mutation passes were executed in clean isolated git worktrees running the exact same reward algorithm as `tests/test.sh`. Passing `--use-docker` invokes `harbor run -a nop` and `harbor run -a oracle` directly on any Docker-enabled host.
+- **Real Docker Harbor CI Proof:** In addition to local isolated worktree verification, [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push inside GitHub Actions `ubuntu-latest` with live Docker, executing official `harbor run -p tasks/<task> -a nop -k 1` (asserting `0.0`) and `harbor run -p tasks/<task> -a oracle -k 1` (asserting `1.0`) across all 5 tasks in parallel.
 - **Security Scope:** Zero network calls inside generated tests, zero credentials, zero vulnerability exploits; all tasks are standard Click library features.
-- **Declared Tools & Models:** `harbor==0.25.0`, `pytest==9.2.0`, `pydantic`, `rich`, `tomli-w`, `python3.12` (`ast`, `difflib`), optional pluggable LLM providers via env vars (`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`).
+- **Declared Tools & Models:** `harbor==0.25.0`, `pytest==9.2.0`, `pydantic`, `rich`, `tomli-w`, `requests`, `python3.12` (`ast`, `difflib`), optional pluggable LLM providers via env vars (`OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`).

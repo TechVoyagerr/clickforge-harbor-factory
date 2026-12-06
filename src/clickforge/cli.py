@@ -13,6 +13,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from . import __version__
+from .dashboard import build_interactive_dashboard
 from .harbor_packager import package_harbor_task
 from .models import FactoryReport
 from .repo_analyzer import analyze_repository
@@ -187,11 +188,14 @@ def run_factory(
         rejected_candidates=rejected,
     )
 
-    (reports_dir / "validation_report.json").write_text(
+    report_json = reports_dir / "validation_report.json"
+    report_json.write_text(
         report.model_dump_json(indent=2), encoding="utf-8"
     )
     evidence_path = output_dir.parent / "VALIDATION_EVIDENCE.md"
     evidence_path.write_text(render_markdown_evidence(report), encoding="utf-8")
+    dashboard_path = output_dir.parent / "docs" / "dashboard.html"
+    build_interactive_dashboard(report_json, output_dir, dashboard_path)
 
     # Summary Table
     table = Table(title="ClickForge 3-Gate Harbor v0.25.0 Verification Summary")
